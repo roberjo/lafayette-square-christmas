@@ -1,13 +1,17 @@
 {
   "name": "lafayette-square-christmas",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A pixel art December day on LaFayette Square in LaGrange, Georgia.",
+  "description": "A pixel art LaFayette Square in LaGrange, Georgia, living through its whole calendar.",
   "scripts": {
     "dev": "node scripts/build.mjs --serve",
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node scripts/check.mjs"
   },
-  "devDependencies": { "esbuild": "^0.25.0", "puppeteer-core": "^24.0.0" }
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "puppeteer-core": "^24.0.0"
+  },
+  "homepage": "https://roberjo.github.io/lafayette-square/"
 }

@@ -1,5 +1,6 @@
 // People, about twenty pixels tall. A "look" says what someone wears; sprites are painted on demand and kept.
-import { canvas, px, ell, line, outline, shade, pick, chance } from './util.js';
+import { canvas, px, ell, line, poly, text, outline, shade, pick, chance } from './util.js';
+import { weather } from './year.js';
 
 const SKIN = ['#f6d3b3', '#eab98f', '#d39a6a', '#a86e45', '#7d4c30', '#5a3524'];
 const HAIR = ['#2a1c1a', '#4a2c1c', '#7a4a28', '#a8703a', '#d8a850', '#8c3a22', '#1c1820'];
@@ -22,7 +23,7 @@ export function look(o = {}) {
     scarf: pick(SCARF), skirt: woman && chance(.25), long: chance(.22), glasses: chance(.15), beard: !woman && size !== 'kid' && size !== 'tot' && size !== 'teen' && chance(.25),
     ...o, cache: new Map(),
   };
-  return L;
+  if (!o.uniform) weather(L, o); return L;
 }
 
 const CW = 34, CH = 46, CX = 17, FY = 44;
@@ -43,6 +44,15 @@ function hat(g, L, x, y, view) {
     case 'crown': px(g, '#f2c53d', x, y - 1, 6, 2); for (const i of [0, 2, 5]) px(g, '#f2c53d', x + i, y - 3, 1, 2); break;
     case 'halo': px(g, '#fff0a0', x - 1, y - 4, 8, 1); break;
     case 'veil': px(g, c, x - 1, y - 1, 8, 2); px(g, c, x - 1, y, 2, 8); if (view !== 'side') px(g, c, x + 5, y, 2, 8); break;
+    case 'derby': px(g, c, x, y - 4, 6, 5); px(g, shade(c, .2), x + 1, y - 4, 2, 4); px(g, '#1c2a1c', x, y - 1, 6, 1); px(g, '#f2c53d', x + 2, y - 1, 2, 1); px(g, c, x - 1, y + 1, 8, 1); break;
+    case 'sun': px(g, '#e8d4a0', x, y - 2, 6, 3); px(g, '#c8323a', x, y, 6, 1); px(g, '#e8d4a0', x - 2, y + 1, 10, 1); break;
+    case 'witch': px(g, c, x + 2, y - 7, 2, 3); px(g, c, x + 1, y - 4, 4, 2); px(g, c, x, y - 2, 6, 2); px(g, '#e8741a', x, y, 6, 1); px(g, c, x - 2, y + 1, 10, 1); break;
+    case 'ghost': px(g, c, x, y - 2, 6, 9); px(g, c, x - 1, y, 8, 8); if (view !== 'back') { px(g, '#1c1420', x + (view === 'side' ? 3 : 1), y + 2, 1, 2); px(g, '#1c1420', x + (view === 'side' ? 5 : 4), y + 2, 1, 2); } break;
+    case 'stem': px(g, c, x + 2, y - 3, 2, 3); px(g, c, x + 1, y - 1, 4, 1); break;
+    case 'mask': if (view !== 'back') { px(g, c, x, y + 2, 6, 2); px(g, '#fff', x + (view === 'side' ? 4 : 1), y + 2, 1, 1); px(g, '#fff', x + 4, y + 2, 1, 1); } break;
+    case 'dino': px(g, c, x - 1, y - 1, 7, 3); px(g, c, x - 1, y, 1, 6); for (const i of [0, 2, 4]) px(g, '#f2c53d', x + i, y - 3, 1, 2); break;
+    case 'bee': px(g, c, x, y - 3, 1, 3); px(g, c, x + 5, y - 3, 1, 3); px(g, '#f2c53d', x - 1, y - 4, 2, 1); px(g, '#f2c53d', x + 5, y - 4, 2, 1); break;
+    case 'cat': px(g, c, x - 1, y - 2, 2, 3); px(g, c, x + 5, y - 2, 2, 3); break;
     case 'beret': px(g, c, x - 1, y - 1, 7, 2); px(g, c, x, y - 2, 4, 1); break;
   }
 }
@@ -78,7 +88,7 @@ function paint(g, L, view, legs, arms) {
   let [bh, lh] = SIZE[L.size]; const small = L.size === 'kid' || L.size === 'tot';
   if (legs === 'sit') lh = Math.min(lh, 4); if (legs === 'curb') lh = 2; if (legs === 'kneel') lh = 3;
   const hip = FY - lh, top = hip - bh, hy = top - 6, c = L.coat, cd = shade(c, -.22), cl = shade(c, .16), p = L.pants, pd = shade(p, -.25), sh = L.shoe;
-  const leg = (col, x, dx, lift, side) => { const n = lh - lift; for (let i = 0; i < n; i++) px(g, col, x + Math.round(dx * i / Math.max(1, lh - 1)), hip + i, side ? 3 : 3, 1); px(g, sh, x + dx, FY - 1 - lift, side ? 4 : 3, 1); };
+  const leg = (col, x, dx, lift, side) => { const n = lh - lift; for (let i = 0; i < n; i++) px(g, L.shorts && i >= lh / 2 - .5 ? L.skin : col, x + Math.round(dx * i / Math.max(1, lh - 1)), hip + i, 3, 1); px(g, sh, x + dx, FY - 1 - lift, side ? 4 : 3, 1); };
   const f = typeof legs === 'number' ? legs : -1, st = small ? 2 : 3;
   if (view === 'side') {
     const bx = CX - 3;
@@ -89,17 +99,19 @@ function paint(g, L, view, legs, arms) {
     if (L.skirt && f !== -2) { const sk = Math.min(lh - 2, 4); for (let i = 0; i < sk; i++) px(g, L.skirtC ?? cd, bx - (i >> 1), hip + i, 6 + (i >> 1) * 2, 1); }
     if (L.long || L.robe) px(g, cd, bx, hip, 6, L.robe ? lh - 1 : Math.min(3, lh - 1));
     px(g, c, bx, top, 6, bh); px(g, cd, bx, top, 2, bh); px(g, cl, bx + 4, top + 1, 1, bh - 2);
+    if (L.gown) for (let i = 0; i < lh; i++) { const k = 1 + i * .45 | 0; px(g, i % 3 === 1 ? cl : c, bx - k, hip + i, 6 + k * 2, 1); px(g, cd, bx - k, hip + i, 2, 1); }
+    if (L.cape) { px(g, L.cape, bx - 2, top + 1, 3, bh + 2); px(g, L.cape, bx - 3, top + 4, 2, bh); } if (L.tux) { px(g, '#f8f8fc', bx + 4, top + 1, 2, 4); px(g, L.tux, bx + 5, top + 1, 1, 1); } if (L.bones) for (let i = 1; i < bh; i += 2) px(g, '#f4f2ea', bx + 3, top + i, 3, 1);
     if (L.sash) { line(g, L.sash, bx, top + 1, bx + 5, top + bh - 2); } if (L.belt) px(g, L.belt, bx, hip - 2, 6, 1);
     if (L.scarf) { px(g, L.scarf, bx, top, 6, 1); px(g, L.scarf, bx - 1, top, 2, 3); } if (L.apron) px(g, '#f4efe4', bx + 3, top + 3, 3, bh);
     head(g, L, bx, hy, view);
-    const ax = bx + 2, ay = top + 1, al = Math.max(3, bh - 3), sl = cd, hand = L.glove ?? L.skin;
-    if (arms === 'down') { const s = f < 0 ? 0 : [-2, 0, 2, 0][f]; for (let i = 0; i < al; i++) px(g, sl, ax + Math.round(s * i / al), ay + i, 2, 1); px(g, hand, ax + s, ay + al, 2, 1); }
-    else if (arms === 'hold') { px(g, sl, ax, ay, 2, 3); px(g, sl, ax + 1, ay + 2, 4, 2); px(g, hand, ax + 5, ay + 2, 2, 2); }
-    else if (arms === 'horn') { px(g, sl, ax + 1, ay, 4, 2); px(g, hand, ax + 5, ay - 1, 2, 2); }
+    const ax = bx + 2, ay = top + 1, al = Math.max(3, bh - 3), sl = cd, hand = L.glove ?? L.skin, fo = L.bare ? shade(L.skin, -.08) : cd;
+    if (arms === 'down') { const s = f < 0 ? 0 : [-2, 0, 2, 0][f]; for (let i = 0; i < al; i++) px(g, i < 2 ? sl : fo, ax + Math.round(s * i / al), ay + i, 2, 1); px(g, hand, ax + s, ay + al, 2, 1); }
+    else if (arms === 'hold') { px(g, sl, ax, ay, 2, 3); px(g, fo, ax + 1, ay + 2, 4, 2); px(g, hand, ax + 5, ay + 2, 2, 2); }
+    else if (arms === 'horn') { px(g, fo, ax + 1, ay, 4, 2); px(g, sl, ax + 1, ay, 2, 2); px(g, hand, ax + 5, ay - 1, 2, 2); }
     else if (arms === 'hug') { px(g, sl, ax, ay + 1, 7, 2); px(g, hand, ax + 6, ay + 1, 2, 2); }
     else if (arms.startsWith('drum')) { px(g, sl, ax, ay, 2, 3); px(g, sl, ax + 1, ay + 2, 3, 2); px(g, '#e8d8b0', ax + 4, ay + (arms === 'drum0' ? 1 : 3), 4, 1); }
     else if (arms.startsWith('clap')) { px(g, sl, ax, ay, 2, 2); px(g, sl, ax + 1, ay + 1, 4, 2); px(g, hand, ax + (arms === 'clap0' ? 5 : 4), ay, 2, 3); }
-    else { const w = arms === 'wave1' ? 2 : 0; px(g, sl, ax + 1, ay - 4, 2, 6); px(g, hand, ax + 1 + w, ay - 6, 2, 2); }
+    else { const w = arms === 'wave1' ? 2 : 0; px(g, fo, ax + 1, ay - 4, 2, 4); px(g, sl, ax + 1, ay, 2, 2); px(g, hand, ax + 1 + w, ay - 6, 2, 2); }
   } else {
     const bx = CX - 4, back = view === 'back';
     if (legs === 'sit' || legs === 'curb') { if (!back) { px(g, p, bx + 1, hip, 3, lh); px(g, p, bx + 5, hip, 3, lh); px(g, shade(p, .15), bx + 1, hip, 3, 1); px(g, shade(p, .15), bx + 5, hip, 3, 1); px(g, sh, bx + 1, FY - 1, 3, 1); px(g, sh, bx + 5, FY - 1, 3, 1); } else px(g, pd, bx, hip, 8, lh); }
@@ -108,11 +120,13 @@ function paint(g, L, view, legs, arms) {
     if (L.long || L.robe) px(g, cd, bx, hip, 8, L.robe ? lh - 1 : Math.min(3, lh - 1));
     px(g, c, bx, top, 8, bh); px(g, cd, bx + 6, top, 2, bh); px(g, cl, bx + 1, top + 1, 1, bh - 2);
     if (!back) { px(g, cd, bx + 4, top + 1, 1, bh - 1); if (L.buttons) for (let i = 1; i < bh - 1; i += 2) px(g, L.buttons, bx + 3, top + i, 1, 1); if (L.apron) px(g, '#f4efe4', bx + 1, top + 3, 6, bh); }
+    if (L.gown) for (let i = 0; i < lh; i++) { const k = i * .45 | 0; px(g, i % 3 === 1 ? cl : c, bx - k, hip + i, 8 + k * 2, 1); px(g, cd, bx + 6 + k, hip + i, 2, 1); }
+    if (L.cape && back) { px(g, L.cape, bx - 1, top + 1, 10, bh + 3); } if (L.tux && !back) { px(g, '#f8f8fc', bx + 3, top + 1, 2, 5); px(g, L.tux, bx + 2, top, 4, 1); px(g, L.tux, bx + 6, top + 3, 1, 1); } if (L.bones && !back) { for (let i = 1; i < bh; i += 2) px(g, '#f4f2ea', bx + 2, top + i, 4, 1); px(g, '#f4f2ea', bx + 2, hip + 1, 1, lh - 2); px(g, '#f4f2ea', bx + 5, hip + 1, 1, lh - 2); } if (L.corsage && !back) px(g, '#f8f4ea', bx - 2, top + bh - 3, 2, 2);
     if (L.sash) line(g, L.sash, bx, top + 1, bx + 7, top + bh - 2); if (L.belt) px(g, L.belt, bx, hip - 2, 8, 1);
     if (L.scarf) { px(g, L.scarf, bx + 1, top, 6, 1); if (!back) px(g, L.scarf, bx + 5, top, 2, 4); }
-    const al = Math.max(3, bh - 2), hand = L.glove ?? L.skin, sw = f < 0 ? 0 : f < 2 ? 1 : -1;
-    const arm = (x, s) => { px(g, cd, x, top + 1, 2, al - 1 + s); px(g, hand, x, top + al + s, 2, 1); };
-    const lift = (x, w = 0) => { px(g, cd, x, top - 3, 2, 5); px(g, hand, x + w, top - 5, 2, 2); };
+    const al = Math.max(3, bh - 2), hand = L.glove ?? L.skin, fo = L.bare ? shade(L.skin, -.08) : cd, sw = f < 0 ? 0 : f < 2 ? 1 : -1;
+    const arm = (x, s) => { px(g, fo, x, top + 1, 2, al - 1 + s); px(g, cd, x, top + 1, 2, 2); px(g, hand, x, top + al + s, 2, 1); };
+    const lift = (x, w = 0) => { px(g, fo, x, top - 3, 2, 3); px(g, cd, x, top, 2, 2); px(g, hand, x + w, top - 5, 2, 2); };
     const behind = back; if (behind) head(g, L, bx + 1, hy, view);
     if (arms === 'down') { arm(bx - 2, sw); arm(bx + 8, -sw); }
     else if (arms === 'hold' || arms === 'hug') { if (!back) { px(g, cd, bx - 1, top + 1, 2, 3); px(g, cd, bx + 7, top + 1, 2, 3); px(g, cd, bx, top + 3, 8, 2); px(g, hand, bx + 3, top + 3, 2, 2); } else { arm(bx - 1, -2); arm(bx + 7, -2); } }
@@ -140,8 +154,9 @@ export function person(g, L, x, y, { view = 'front', dir = 1, legs = 'stand', ar
 
 /** Things people carry. x, y are the feet; h is how high the hands are. */
 export function carry(g, item, a, t) {
+  if (a.view === 'back' && (item === 'camera' || item === 'phone') && a.arms === 'up') { const Y = Math.round(a.y - heightOf(a.look)) - 3; px(g, '#1c1824', a.x - 3, Y, 6, 4); px(g, '#9ad0f0', a.x - 2, Y + 1, 4, 2); return; }
   const x = Math.round(a.x), d = a.view === 'side' ? a.dir : 1, kid = a.look.size === 'kid' || a.look.size === 'tot', y = Math.round(a.y - (a.z || 0)), h = y - (kid ? 7 : 11) + (a.legs === 'sit' ? 2 : 0), hx = x + d * (a.view === 'side' ? 6 : 4);
-  if (a.view === 'back' && !['balloon', 'bags', 'bag'].includes(item)) return;
+  if (a.view === 'back' && !['balloon', 'bags', 'bag', 'flag', 'sign', 'glow', 'pinkballoon', 'pail'].includes(item)) return;
   switch (item) {
     case 'bag': px(g, a.look.bagC ??= pick(['#d8372f', '#3f8a5a', '#e8dcc4', '#d86a9a', '#4a7ac0']), x - d * 6 - 2, h + 3, 5, 6); px(g, '#f8f4ea', x - d * 6 - 2, h + 5, 5, 1); px(g, '#4a3a30', x - d * 6 - 1, h + 1, 3, 1); break;
     case 'bags': for (const k of [-7, 6]) { px(g, k < 0 ? '#d8372f' : '#3f8a5a', x + k - 2, h + 3, 5, 6); px(g, '#f2c53d', x + k, h + 3, 1, 6); px(g, '#4a3a30', x + k - 1, h + 1, 3, 1); } break;
@@ -158,6 +173,17 @@ export function carry(g, item, a, t) {
     case 'duffel': px(g, '#5a6a44', x - d * 5 - 4, h + 2, 8, 5); px(g, '#7a8a5c', x - d * 5 - 4, h + 2, 8, 1); break;
     case 'broom': line(g, '#a8784a', hx - d * 3, h - 6, hx + d * 4, y - 3); px(g, '#e0b860', hx + d * 4 - 2, y - 4, 5, 3); break;
     case 'paper': px(g, '#f4f0e4', hx - 3, h - 3, 7, 5); px(g, '#8a8890', hx - 2, h - 2, 5, 1); px(g, '#8a8890', hx - 2, h, 4, 1); break;
+    case 'flag': { const hy = a.arms === 'down' ? h : h - 8; line(g, '#e8d8b0', hx, hy + 3, hx, hy - 7); for (let k = 0; k < 8; k++) for (let j = 0; j < 5; j++) px(g, k < 4 && j < 3 ? ((j + k) % 2 ? '#f4efe4' : '#2a3a8a') : j % 2 ? '#f4efe4' : '#d02a30', hx + d * (k + 1), hy - 7 + j + Math.round(Math.sin(t * 5 - k * .7 + a.look.id) * .7)); break; }
+    case 'sign': { const s = a.look.sign ??= pick(['LOVE', 'PEACE', 'UNITY', 'HOPE', 'VOTE', 'JUSTICE']), w = s.length * 4 + 5; line(g, '#a8784a', hx, h + 2, hx, h - 12); px(g, '#2a2038', hx - (w >> 1) - 1, h - 24, w + 2, 12); px(g, a.look.signC ??= pick(['#f8f4ea', '#f2d060', '#f8c8b8', '#b8e0c8']), hx - (w >> 1), h - 23, w, 10); text(g, s, hx + 1, h - 20, '#3a1c4a', 1, true); break; }
+    case 'pail': px(g, '#e8741a', hx - 2, h + 1, 5, 4); px(g, '#1c1420', hx - 1, h + 2); px(g, '#1c1420', hx + 1, h + 2); px(g, '#1c1420', hx - 1, h - 1, 3, 1); break;
+    case 'glow': { const c = a.look.glowC ??= pick(['#4affb0', '#ff5ac8', '#5ac8ff', '#f8ff5a']), k = a.arms === 'cheer' || a.arms.startsWith('wave') ? -12 : -3; px(g, c, hx, h + k, 1, 6); px(g, '#ffffff', hx, h + k + 1, 1, 3); break; }
+    case 'camera': px(g, '#1c1824', hx - 2, h - 5, 6, 4); px(g, '#9ad0f0', hx, h - 4, 2, 2); px(g, '#f4f0e4', hx + 3, h - 6, 1, 1); break;
+    case 'plate': px(g, '#f8f4ea', hx - 2, h, 6, 1); px(g, a.look.foodC ??= pick(['#e8942a', '#d85a2a', '#e8c050']), hx - 1, h - 2, 4, 2); px(g, '#f4f0e0', hx + 1, h - 2, 2, 1); px(g, '#4a9a4a', hx, h - 2); break;
+    case 'taco': px(g, '#e8c060', hx - 1, h - 1, 5, 2); px(g, '#4a9a4a', hx, h - 2, 3, 1); break;
+    case 'melon': px(g, '#e84a4a', hx - 2, h - 2, 6, 2); px(g, '#3a8a3a', hx - 2, h, 6, 1); px(g, '#1c1420', hx, h - 1); break;
+    case 'candle': px(g, '#f8f0dc', hx, h - 2, 1, 4); px(g, '#ffd060', hx, h - 4 - (Math.floor(t * 6 + a.look.id) & 1), 1, 2); px(g, '#f4f0e8', hx - 1, h, 3, 1); break;
+    case 'pinkballoon': { const bx = hx + Math.round(Math.sin(t * 1.3 + a.look.id) * 1.5), by = h - 21; line(g, '#d8d4e0', hx, h, bx, by + 4); ell(g, '#d04a88', bx, by, 4, 5); ell(g, '#f88ab8', bx, by, 3, 4); px(g, '#ffffffcc', bx - 2, by - 2, 1, 2); break; }
+    case 'ribbon': px(g, '#ff70b0', hx, h - 4, 3, 3); px(g, '#ff70b0', hx, h, 1, 2); px(g, '#ff70b0', hx + 2, h, 1, 2); break;
     case 'balloon': case 'balloons': {
       const list = item === 'balloon' ? [[0, a.look.balC ??= pick(['#e8483e', '#f2c53d', '#5aa8e0', '#e87ab0'])]] : [[-7, '#e8483e'], [0, '#f2c53d'], [6, '#5aa8e0'], [-3, '#6ac080'], [4, '#e87ab0']];
       for (const [i, [k, c]] of list.entries()) { const bx = hx + k + Math.round(Math.sin(t * 1.3 + i + a.look.id) * 1.5), by = h - 20 - (i % 2) * 5; line(g, '#d8d4e0', hx, h, bx, by + 4); ell(g, shade(c, -.3), bx, by, 4, 5); ell(g, c, bx, by, 3, 4); px(g, '#ffffffcc', bx - 2, by - 2, 1, 2); }

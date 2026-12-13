@@ -3,14 +3,17 @@ import P from '../vendor/codixel-pixel.cjs';
 import { canvas, px, ell, line, poly, text, shade, outline, seeded, mix } from './util.js';
 import { Bulbs, FESTIVE, WARM, swag, addGlow } from './lights.js';
 import { person, gift } from './people.js';
+import { day, xmas, cold, hot } from './year.js';
 
 // ---------- Trees (grown by the Codixel pixel art library, MIT) ----------
 const toCanvas = b => { const [c, g] = canvas(b.w, b.h); P.blit(b, g); return c; };
 const BARK = P.hueRamp(5, { hue: 22, sat: .28, light: [.14, .5] }), PALE = P.hueRamp(5, { hue: 26, sat: .22, light: [.26, .74] });
 const OAKS = P.hueRamp(6, { hue: 100, sat: .36, light: [.13, .5], shift: 50 }), FIRS = P.hueRamp(6, { hue: 138, sat: .42, light: [.1, .42], shift: 40 });
 export function oak(seed) { const b = new P.Buf(150, 130); P.branchTree(b, { x: 75, base: 126, trunk: 26, width: 5, depth: 4, spread: .55, up: .12, decay: .78, clumpR: [8, 13], cols: OAKS, bark: BARK, seed }); return { img: toCanvas(b), ax: 75, ay: 126 }; }
-/** A bare crepe myrtle with every branch wrapped in warm lights. */
+const BLOOM = { spring: { hue: 330, sat: .4, light: [.3, .86], shift: 30 }, summer: { hue: 338, sat: .62, light: [.26, .72], shift: 40 }, fall: { hue: 22, sat: .68, light: [.2, .6], shift: 34 } };
+/** A crepe myrtle: in flower or in leaf for most of the year, and bare with every branch wrapped in lights in the cold months. */
 export function myrtle(seed) {
+  if (!cold()) { const b = new P.Buf(90, 90); P.branchTree(b, { x: 45, base: 87, trunk: 18, width: 2.4, depth: 4, spread: .42, up: .22, decay: .8, clumpR: [5, 8], cols: P.hueRamp(6, BLOOM[day.season]), bark: PALE, seed }); return { img: toCanvas(b), ax: 45, ay: 87 }; }
   const b = new P.Buf(90, 90); P.branchTree(b, { x: 45, base: 87, trunk: 18, width: 2.4, depth: 4, spread: .42, up: .22, decay: .8, clumpR: [0, 0], tipClumps: 0, midLeaves: -1, cols: OAKS, bark: PALE, seed });
   const pts = [], r = seeded(seed); for (let y = 2; y < 86; y++) for (let x = 2; x < 88; x++) if (b.get(x, y) >>> 24 && r() < .17) pts.push([x - 45, y - 87, WARM[r() * 3 | 0], r() * 3 | 0]);
   return { img: toCanvas(b), ax: 45, ay: 87, bulbs: new Bulbs(pts, { speed: .22, r: 5 }) };
@@ -45,6 +48,7 @@ export function smallTree(i) {
 export function lamp(wreathy = true) {
   const [c, g] = canvas(24, 62), b = '#2c3a38', l = '#47605a'; px(g, b, 11, 16, 2, 42); px(g, l, 11, 16, 1, 42); px(g, b, 9, 54, 6, 6); px(g, l, 9, 54, 2, 6); px(g, b, 8, 59, 8, 2); px(g, b, 10, 24, 4, 1); px(g, b, 10, 46, 4, 1);
   poly(g, '#f4ecd0', [[8, 6], [16, 6], [15, 16], [9, 16]]); px(g, '#fffbe8', 10, 7, 2, 8); px(g, b, 7, 5, 10, 1); px(g, b, 9, 3, 6, 2); px(g, b, 11, 1, 2, 2); px(g, b, 9, 16, 6, 1);
+  if (!xmas() && day.id !== 'plain') { const [p, q, o] = day.trim; px(g, b, 13, 20, 8, 1); px(g, p, 14, 21, 7, 15); px(g, q, 14, 25, 7, 3); px(g, o, 14, 31, 7, 2); px(g, shade(p, -.3), 20, 21, 1, 15); wreathy = false; } else if (!xmas()) { ell(g, '#4a7a40', 12, 27, 4, 2); for (let i = 0; i < 5; i++) px(g, ['#e86a9a', '#f4e4ea', '#e0a82a'][i % 3], 8 + i * 2, 26 + i % 2, 1, 1); wreathy = false; }
   if (wreathy) { for (let a = 0; a < 14; a++) { const q = a / 14 * 6.283; px(g, a % 3 ? '#2f6b3c' : '#56a058', 11 + Math.cos(q) * 4.5, 28 + Math.sin(q) * 4.5, 2, 2); } px(g, '#d8302a', 9, 32, 6, 2); px(g, '#d8302a', 9, 34, 2, 4); px(g, '#d8302a', 13, 34, 2, 4); px(g, '#f2c53d', 8, 26); px(g, '#f2c53d', 15, 29); }
   return { img: outline(c), ax: 12, ay: 60, ly: -49 };
 }
@@ -52,21 +56,22 @@ export function bench() { const [c, g] = canvas(40, 20), b = '#8a5a3a', l = '#a8
 export function table() { const [c, g] = canvas(20, 16); ell(g, '#d8d4cc', 10, 5, 7, 2); px(g, '#f4f0e8', 5, 4, 10, 1); px(g, '#3a3a44', 9, 7, 2, 6); px(g, '#3a3a44', 6, 13, 8, 1); px(g, '#f4efe4', 5, 3, 3, 2); px(g, '#c83a30', 12, 1, 2, 3); px(g, '#ffd870', 12, 0, 1, 1); return { img: outline(c), ax: 10, ay: 14 }; }
 export function chair() { const [c, g] = canvas(12, 18); px(g, '#3a5a50', 2, 2, 2, 14); px(g, '#4c7466', 2, 9, 7, 2); px(g, '#3a5a50', 8, 10, 1, 6); return { img: outline(c), ax: 5, ay: 16 }; }
 export function cart(kind) {
-  const [c, g] = canvas(58, 56), cols = { cocoa: ['#b8332e', '#f8f0e0'], pecan: ['#2f6b4a', '#f8e8c0'], balloon: ['#3a6ab0', '#f8f0e0'] }[kind];
+  const [c, g] = canvas(58, 56), cols = { cocoa: xmas() || cold() ? ['#b8332e', '#f8f0e0'] : ['#e0a82a', '#fffbe8'], pecan: ['#2f6b4a', '#f8e8c0'], balloon: ['#3a6ab0', '#f8f0e0'] }[kind];
   for (const x of [8, 48]) px(g, '#d8c8a8', x, 12, 2, 30); px(g, shade(cols[0], -.25), 5, 32, 48, 16); px(g, cols[0], 5, 32, 40, 16); px(g, '#e8d8b8', 3, 29, 52, 3); px(g, '#c8b48c', 3, 32, 52, 1);
   for (let i = 0; i < 52; i++) { const col = (i / 6 | 0) % 2 ? cols[1] : cols[0]; px(g, col, 3 + i, 6 + (Math.abs(i - 26) > 22 ? 1 : 0), 1, 8); if (i % 6 < 5) px(g, shade(col, -.12), 3 + i, 14, 1, 2); }
-  text(g, { cocoa: 'HOT COCOA', pecan: 'PECANS', balloon: 'BALLOONS' }[kind], 29, 37, cols[1], 1, true);
+  text(g, { cocoa: cold() ? 'HOT COCOA' : 'LEMONADE', pecan: 'PECANS', balloon: 'BALLOONS' }[kind], 29, 37, cols[1], 1, true);
   for (const x of [14, 44]) { ell(g, '#2a2024', x, 48, 5, 5); ell(g, '#c8a050', x, 48, 4, 4); ell(g, '#2a2024', x, 48, 1, 1); px(g, '#2a2024', x, 44, 1, 9); px(g, '#2a2024', x - 4, 48, 9, 1); }
   if (kind === 'cocoa') { px(g, '#b87a40', 12, 19, 10, 10); px(g, '#d89a58', 13, 19, 3, 10); px(g, '#b87a40', 14, 17, 6, 2); px(g, '#2a2024', 21, 26, 3, 1); for (let i = 0; i < 3; i++) { px(g, '#f8f4ea', 34 + i * 5, 25, 3, 4); } } else { px(g, '#8a8890', 12, 21, 14, 8); ell(g, '#7a4a28', 19, 21, 6, 2); for (let i = 0; i < 3; i++) poly(g, '#f8f0e0', [[34 + i * 5, 23], [38 + i * 5, 23], [37 + i * 5, 29], [35 + i * 5, 29]]); for (let i = 0; i < 3; i++) px(g, '#7a4a28', 35 + i * 5, 22, 2, 1); }
-  return { img: outline(c), ax: 29, ay: 53, bulbs: new Bulbs(swag(-26, -38, 26, -38, 2, 4, FESTIVE), { speed: .5, r: 5 }) };
+  return { img: outline(c), ax: 29, ay: 53, bulbs: new Bulbs(swag(-26, -38, 26, -38, 2, 4, xmas() ? FESTIVE : WARM), { speed: .5, r: 5 }) };
 }
 export function stage() { // the carolers' risers
   const [c, g] = canvas(116, 80); px(g, '#6a4632', 6, 64, 104, 12); px(g, '#8a6044', 6, 62, 104, 4); for (let x = 12; x < 110; x += 12) px(g, '#5a3a2a', x, 66, 1, 10); px(g, '#8a6044', 20, 52, 76, 4); px(g, '#6a4632', 20, 56, 76, 6);
-  for (const x of [8, 106]) px(g, '#e8dcc8', x, 12, 3, 50); for (let i = 0; i < 100; i++) { const y = 12 - Math.sin(i / 99 * Math.PI) * 9; px(g, '#2f6b3c', 8 + i, y, 2, 3); px(g, '#417f4a', 8 + i, y, 1, 1); } px(g, '#d8302a', 53, 1, 4, 3); px(g, '#d8302a', 60, 1, 4, 3); px(g, '#a82420', 57, 1, 3, 4);
+  for (const x of [8, 106]) px(g, '#e8dcc8', x, 12, 3, 50); for (let i = 0; i < 100; i++) { const y = 12 - Math.sin(i / 99 * Math.PI) * 9; px(g, xmas() ? '#2f6b3c' : day.trim[(i >> 3) % 3], 8 + i, y, 2, 3); if (xmas()) px(g, '#417f4a', 8 + i, y, 1, 1); } const bow = xmas() ? '#d8302a' : day.trim[0]; px(g, bow, 53, 1, 4, 3); px(g, bow, 60, 1, 4, 3); px(g, shade(bow, -.25), 57, 1, 3, 4);
+  for (const x of [2, 108]) { px(g, '#1c1a24', x - 1, 40, 8, 22); ell(g, '#4a4856', x + 2, 46, 2, 2); ell(g, '#4a4856', x + 2, 55, 3, 3); }
   const p = []; for (let i = 0; i < 100; i += 3) p.push([i - 49, Math.round(12 - Math.sin(i / 99 * Math.PI) * 9) - 73, WARM[i % 3], (i / 3 | 0) % 3]); for (let y = 16; y < 60; y += 4) p.push([-49, y - 75, WARM[0], y % 3], [50, y - 75, WARM[1], y % 3]);
   return { img: outline(c), ax: 58, ay: 75, bulbs: new Bulbs(p, { speed: .3, r: 6 }) };
 }
-export function mailbox() { const [c, g] = canvas(20, 30); px(g, '#c8302a', 4, 8, 12, 17); ell(g, '#c8302a', 9, 8, 5, 4); px(g, '#e0524a', 5, 8, 2, 16); px(g, '#2a1418', 6, 11, 8, 2); px(g, '#f8f4ea', 5, 4, 10, 2); text(g, 'N.P.', 10, 16, '#f8f4ea', 1, true); px(g, '#5a2420', 5, 25, 3, 3); px(g, '#5a2420', 12, 25, 3, 3); return { img: outline(c), ax: 10, ay: 28 }; }
+export function mailbox() { if (!xmas()) { const [c, g] = canvas(20, 30), b = '#2a4a8a'; px(g, b, 4, 9, 12, 16); ell(g, b, 9, 9, 5, 4); px(g, '#4a6ab0', 5, 9, 2, 15); px(g, '#16264a', 6, 12, 8, 2); px(g, '#e8ecf4', 7, 17, 6, 3); px(g, '#16264a', 5, 25, 3, 3); px(g, '#16264a', 12, 25, 3, 3); return { img: outline(c), ax: 10, ay: 28 }; } const [c, g] = canvas(20, 30); px(g, '#c8302a', 4, 8, 12, 17); ell(g, '#c8302a', 9, 8, 5, 4); px(g, '#e0524a', 5, 8, 2, 16); px(g, '#2a1418', 6, 11, 8, 2); px(g, '#f8f4ea', 5, 4, 10, 2); text(g, 'N.P.', 10, 16, '#f8f4ea', 1, true); px(g, '#5a2420', 5, 25, 3, 3); px(g, '#5a2420', 12, 25, 3, 3); return { img: outline(c), ax: 10, ay: 28 }; }
 
 // ---------- Animals ----------
 const DOGS = { gold: ['#d8a050', '#f0cc88'], brown: ['#7a4a2c', '#a87048'], black: ['#2c2830', '#54505c'], white: ['#ece4d4', '#ffffff'], spot: ['#f0e8dc', '#8a5a36'] };
@@ -134,7 +139,7 @@ export function carSprite(kind, col, o = {}) {
   px(g, '#fff4c0', K.w + ox - 5, oy + 10, 3, 3); px(g, '#e03028', ox + 2, oy + 11, 2, 3);
   if (o.tree) { poly(g, '#2c5a3a', m([[8, -1], [10, -6], [30, -5], [46, -2], [30, 0], [10, 1]])); for (let i = 0; i < 12; i++) px(g, i % 2 ? '#4a8050' : '#224a30', ox + 10 + i * 2.6, oy - 4 + i % 3, 2, 1); }
   if (o.bed) { gift(g, ox + 5, oy + 3, '#d8372f', '#f8f4ea'); gift(g, ox + 14, oy + 2, '#3f8a5a', '#f2c53d'); }
-  if (o.wreath) { for (let a = 0; a < 10; a++) px(g, '#2f6b3c', ox + K.w - 3 + Math.cos(a) * 2, oy + 11 + Math.sin(a) * 3); px(g, '#d8302a', ox + K.w - 4, oy + 14, 2, 2); }
+  if (o.wreath && xmas()) { for (let a = 0; a < 10; a++) px(g, '#2f6b3c', ox + K.w - 3 + Math.cos(a) * 2, oy + 11 + Math.sin(a) * 3); px(g, '#d8302a', ox + K.w - 4, oy + 14, 2, 2); }
   s = { img: outline(c, .28), ax: (K.w >> 1) + ox, ay: oy + 22, w: K.w, K }; cars.set(key, s); return s;
 }
 export function drawCar(g, c) { const s = carSprite(c.kind, c.col, c.o); blit(g, s.img, c.x, c.y, s.ax, s.ay, c.dir); }
