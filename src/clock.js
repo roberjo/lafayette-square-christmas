@@ -1,0 +1,53 @@
+// The day runs from 6:30 in the morning (6.5) to 6:30 the next (30.5). Busy hours pass slowly and the small hours quickly.
+import { rgb, hex, lerp, smooth, clamp } from './util.js';
+
+export const W = 1920, H = 608;
+export const DAY0 = 6.5, DAY1 = 30.5, PARADE = 18, PARADE_END = 20.2;
+/** [from hour, to hour, how many real seconds that takes] */
+const PACE = [[6.5, 8, 55], [8, 11, 105], [11, 14, 115], [14, 16.6, 105], [16.6, 18, 110], [18, 20.2, 322], [20.2, 22.8, 125], [22.8, 30.5, 60]];
+export const DAY_SECONDS = PACE.reduce((n, p) => n + p[2], 0);
+export const rate = h => { const p = PACE.find(p => h < p[1]) ?? PACE[PACE.length - 1]; return (p[1] - p[0]) / p[2]; };
+export const paradeSeconds = h => (h - PARADE) / rate(PARADE);
+
+export const CHAPTERS = [
+  { name: 'Morning', h: 6.9, to: 11 }, { name: 'Lunch', h: 11.4, to: 14 }, { name: 'Afternoon', h: 14.2, to: 16.6 },
+  { name: 'Sunset', h: 16.75, to: 18 }, { name: 'Parade', h: 18, to: 20.2 }, { name: 'Night', h: 20.3, to: 30.5 },
+];
+
+// Sky from top to horizon, then the colour of the light falling on everything.
+const KEYS = [
+  [6.5, '#1c2450', '#3d3f78', '#a8688a', '#5c64a4'],
+  [7.3, '#4668a8', '#b890b8', '#ffb888', '#c0a0bc'],
+  [8.2, '#5a9ad8', '#a4cce8', '#fbe4c0', '#ffe9d2'],
+  [10, '#4a94dc', '#86c0ee', '#cfe8f6', '#ffffff'],
+  [15, '#4c90d6', '#8ec2ea', '#dcebee', '#ffffff'],
+  [16.4, '#5a88c8', '#b0bcd4', '#ffdca8', '#ffe8c4'],
+  [17.2, '#4a5aa0', '#c8849c', '#ffa868', '#f2b894'],
+  [17.75, '#2c3478', '#7c4c8c', '#f07c5c', '#a080a4'],
+  [18.4, '#141a44', '#2c2e66', '#64487c', '#62609c'],
+  [20, '#0a1030', '#141c46', '#282e5e', '#4c5290'],
+  [24, '#080d2a', '#10183e', '#1e2650', '#424884'],
+  [29.5, '#0a1030', '#141c46', '#2a2c5c', '#424884'],
+  [30.5, '#1c2450', '#3d3f78', '#a8688a', '#5c64a4'],
+];
+export function light(h) {
+  let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = clamp((h - a[0]) / (b[0] - a[0]));
+  const m = k => { const p = rgb(a[k]), q = rgb(b[k]); return [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)]; };
+  return { top: m(1), mid: m(2), low: m(3), air: hex(m(4)) };
+}
+/** 0 in daylight, 1 once it's properly dark. */
+export const dark = h => Math.max(1 - smooth(h, 6.9, 7.9), smooth(h, 17, 18.1));
+/** How bright each kind of light is at an hour, from 0 to 1. */
+export function switches(h) {
+  const morn = 1 - smooth(h, 7.6, 8), late = smooth(h, 23.2, 23.8);
+  return {
+    street: Math.max(morn, smooth(h, 17.15, 17.35)),
+    deco: Math.max(morn * .8, smooth(h, 16.95, 17.15)) * (1 - late * .55),
+    tree: Math.max(morn * .8, h >= 17.66 ? 1 : 0) * (1 - late * .4),
+    shop: Math.max(smooth(h, 6.9, 7.1) * .55 * (1 - smooth(h, 8, 9)), smooth(h, 16.6, 17.2)) * (1 - smooth(h, 22.6, 23.1) * .85),
+    homeA: Math.max(morn * .7, smooth(h, 17, 17.5)) * (1 - smooth(h, 22, 22.2)),
+    homeB: smooth(h, 17.4, 17.6) * (1 - smooth(h, 24.4, 24.6)),
+  };
+}
+export const clockText = h => { const m = Math.floor((h % 24) * 60 / 5) * 5, hh = Math.floor(m / 60) % 24; return `${hh % 12 || 12}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };

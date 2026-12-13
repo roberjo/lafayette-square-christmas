@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LaFayette Square, December</title>
+<meta name="claude:search" content="An animated pixel art scene of a Georgia town square at Christmas. Watch a whole December day go by, from sunrise to midnight: a fountain, carolers, carriage rides, shoppers, a Christmas parade with marching bands and Santa on a fire truck, and small heartwarming moments. Drag to look around, zoom in, tap people to follow them. An ambient, cozy, living diorama with soft carols.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A pixel art December day on LaFayette Square in LaGrange, Georgia.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--pine:#16302a;--night:#12162c;--cream:#fdf3dc;--red:#c8342e;--gold:#f5c95a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--cream);font:18px/1.35 "Pixelify Sans","Courier New",monospace}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
+#view:active{cursor:grabbing}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+#title{position:fixed;inset:0;display:grid;place-content:end center;justify-items:center;gap:14px;padding:24px 20px max(7vh,28px);text-align:center;background:linear-gradient(transparent 30%,#0c1024d9 78%);transition:opacity .8s}
+#title[hidden]{display:none}.in #title{opacity:0;pointer-events:none}
+h1{margin:0;font-weight:600;font-size:clamp(40px,8vw,84px);line-height:1;text-shadow:0 4px 0 #571a22}
+#title p{margin:0;max-width:34ch;font-size:20px}
+#enter{background:var(--red);min-height:56px;padding:0 28px;font-size:22px;font-weight:600;box-shadow:0 5px 0 #7a1a1e;margin:8px 0 5px}
+#enter:hover{background:#dc4038}#enter:active{translate:0 4px;box-shadow:0 1px 0 #7a1a1e}
+#say{position:fixed;left:50%;bottom:132px;translate:-50% 8px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:10px 18px;background:var(--night);border:3px solid var(--cream);color:var(--cream);font-size:20px;text-align:center;text-wrap:balance;opacity:0;transition:opacity .5s,translate .5s,bottom .5s;pointer-events:none}
+#say.on{opacity:1;translate:-50% 0}.quiet #say{bottom:32px}
+nav{position:fixed;left:50%;bottom:16px;translate:-50% 0;width:min(820px,calc(100vw - 24px));background:var(--pine);border:3px solid var(--cream);opacity:0;pointer-events:none;transition:opacity .6s}
+.in nav{opacity:1;pointer-events:auto}.in.quiet nav{opacity:0;pointer-events:none}.quiet #view{cursor:none}
+#day{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:3px solid var(--cream)}
+#day button{padding:0 4px;background:linear-gradient(#2b5a4c,#2b5a4c) left/calc(var(--p,0)*100%) 100% no-repeat}
+#day button+button{border-left:2px solid #fdf3dc55}#day button:hover{background-color:#234a3f}
+#day [aria-current]{color:var(--gold);font-weight:600}
+#tools{display:flex;align-items:center}#clock{padding:0 14px;min-width:104px;font-weight:600;color:var(--gold);margin-right:auto;white-space:nowrap}
+#tools button:hover{background:#234a3f}#tools button{white-space:nowrap}#in,#out{width:44px;font-size:24px;line-height:1}
+#drift[aria-pressed=true]{color:var(--gold)}
+@media(max-width:600px){#day{grid-template-columns:repeat(6,auto)}#day button{font-size:13px;padding:0 2px}#tools button{font-size:15px;padding:0 7px}#clock{padding:0 8px;min-width:78px;font-size:16px}#say{font-size:18px}#in,#out{width:40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A pixel art view of LaFayette Square at Christmas: the fountain and statue, a tall lit tree, shops, and people out for the day"></canvas>
+<div id="say" role="status" aria-live="polite"></div>
+<nav aria-label="Scene controls">
+<div id="day"></div>
+<div id="tools"><span id="clock"></span><button id="drift" aria-pressed="true" title="Let the camera wander (C)">Wander</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="sound" aria-pressed="true" title="Sound (M)">Sound on</button><button id="pause" title="Pause (space)">Pause</button></div>
+</nav>
+<div id="title"><h1>LaFayette Square</h1><p>One December day in LaGrange, Georgia. Sit a while.</p><button id="enter">Step onto the square</button></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
